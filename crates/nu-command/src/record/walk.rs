@@ -219,8 +219,8 @@ impl Walker {
         self.closure
             .add_arg(value.clone())?
             .add_arg(path)?
-            .run_with_input(value.into_pipeline_data())?
-            .into_value(self.span)
+            .run_with_input_and_exit_status(value.into_pipeline_data())?
+            .into_value_checked(self.span)
     }
 }
 

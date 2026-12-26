@@ -102,8 +102,8 @@ Given a list of records, each record is rebuilt on its own and the results are s
                 let entry = closure
                     .add_arg(Value::string(key, span))?
                     .add_arg(value)?
-                    .run_with_input(PipelineData::empty())?
-                    .into_value(head)?;
+                    .run_with_input_and_exit_status(PipelineData::empty())?
+                    .into_value_checked(head)?;
                 let entry_span = entry.span();
                 match entry {
                     Value::Record { val, .. } => output.extend(val.into_owned()),

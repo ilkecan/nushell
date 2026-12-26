@@ -220,8 +220,8 @@ fn upsert_recursive(
                         .unwrap_error()?;
                     if let Value::Closure { val, .. } = replacement {
                         ClosureEvalOnce::try_new(engine_state, stack, *val, head_span)?
-                            .run_with_value(value)?
-                            .into_value(head_span)?
+                            .run_with_value_and_exit_status(value)?
+                            .into_value_checked(head_span)?
                     } else {
                         replacement
                     }
@@ -358,8 +358,8 @@ fn upsert_value_by_closure(
 
     let new_value = closure
         .add_arg(value.clone())?
-        .run_with_input(input)?
-        .into_value(span)?;
+        .run_with_input_and_exit_status(input)?
+        .into_value_checked(span)?;
 
     value.upsert_data_at_cell_path(cell_path, new_value)
 }
@@ -392,8 +392,8 @@ fn upsert_single_value_by_closure(
 
     let new_value = closure
         .add_arg(arg)?
-        .run_with_input(input)?
-        .into_value(span)?;
+        .run_with_input_and_exit_status(input)?
+        .into_value_checked(span)?;
 
     value.upsert_data_at_cell_path(cell_path, new_value)
 }

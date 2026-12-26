@@ -294,8 +294,11 @@ fn action(
                         let mut closure_eval = closure.item.clone();
                         let span = closure.span;
                         let result: Result<Value, ShellError> = closure_eval
-                            .run_with_value(Value::string(find.item.clone(), find.span))
-                            .and_then(|result| result.into_value(span));
+                            .run_with_value_and_exit_status(Value::string(
+                                find.item.clone(),
+                                find.span,
+                            ))
+                            .and_then(|result| result.into_value_checked(span));
                         match result {
                             Ok(Value::String { val, .. }) => Ok(Arc::new(val.into_spanned(span))),
                             Ok(res) => Err((
@@ -371,8 +374,8 @@ fn action(
                             None => Value::nothing(head),
                         };
                         let result: Result<Value, ShellError> = closure_eval
-                            .run_with_input(PipelineData::value(value, None))
-                            .and_then(|result| result.into_value(span));
+                            .run_with_input_and_exit_status(PipelineData::value(value, None))
+                            .and_then(|result| result.into_value_checked(span));
                         match result {
                             Ok(Value::String { val, .. }) => val.to_string(),
                             Ok(res) => {

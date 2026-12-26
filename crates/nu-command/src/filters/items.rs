@@ -56,9 +56,10 @@ impl Command for Items {
                                     .add_arg(Value::string(col, span))
                                     .and_then(|closure| closure.add_arg(val))
                                     .and_then(|closure| {
-                                        closure.run_with_input(PipelineData::empty())
+                                        closure
+                                            .run_with_input_and_exit_status(PipelineData::empty())
                                     })
-                                    .and_then(|data| data.into_value(head));
+                                    .and_then(|data| data.into_value_checked(head));
 
                                 match result {
                                     Ok(value) => Some(value),

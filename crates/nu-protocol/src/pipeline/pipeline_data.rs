@@ -1257,7 +1257,7 @@ impl PipelineExecutionData {
 
     /// Split off the `pipefail` check, which waits for the externals to exit. Read the output
     /// before calling it, since an external that fills a pipe nobody reads never exits.
-    fn into_body_and_check(self) -> (PipelineData, impl FnOnce() -> Result<(), ShellError>) {
+    pub fn into_body_and_check(self) -> (PipelineData, impl FnOnce() -> Result<(), ShellError>) {
         let check = move || {
             #[cfg(feature = "os")]
             if nu_experimental::PIPE_FAIL.get() {

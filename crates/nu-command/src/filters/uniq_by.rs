@@ -199,8 +199,8 @@ fn item_mapper_by_key(
                     .follow_cell_path(&cell_path.members)
                     .map(|value| value.into_owned()),
                 UniqKey::Closure(closure_eval) => closure_eval
-                    .run_with_value(ms.item.clone())?
-                    .into_value(ms.head),
+                    .run_with_value_and_exit_status(ms.item.clone())?
+                    .into_value_checked(ms.head),
             })
             .collect::<Result<Vec<_>, _>>()?;
 

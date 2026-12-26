@@ -12,6 +12,7 @@ mod cal;
 mod cd;
 mod chunk_by;
 mod chunks;
+mod closure_pipefail;
 mod collect;
 mod columns;
 mod compact;

@@ -81,8 +81,8 @@ impl Command for EachWhile {
                     .into_iter()
                     .map_while(move |value| {
                         match closure
-                            .run_with_value(value)
-                            .and_then(|data| data.into_value(head))
+                            .run_with_value_and_exit_status(value)
+                            .and_then(|data| data.into_value_checked(head))
                         {
                             Ok(value) => (!value.is_nothing()).then_some(value),
                             Err(error) => Some(Value::error(error, head)),
@@ -98,8 +98,8 @@ impl Command for EachWhile {
                     Ok(chunks
                         .map_while(move |value| match value {
                             Ok(value) => match closure
-                                .run_with_value(value)
-                                .and_then(|data| data.into_value(span))
+                                .run_with_value_and_exit_status(value)
+                                .and_then(|data| data.into_value_checked(span))
                             {
                                 Ok(value) => (!value.is_nothing()).then_some(value),
                                 Err(error) => Some(Value::error(error, span)),

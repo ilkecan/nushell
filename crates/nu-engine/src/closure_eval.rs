@@ -378,10 +378,17 @@ impl<'a> ClosureEvalOnce<'a> {
     ///
     /// Using this function after or in combination with [`add_arg`](Self::add_arg) is most likely an error.
     /// This function is equivalent to `self.add_arg(value)` followed by `self.run_with_input(value.into_pipeline_data())`.
-    pub fn run_with_value(mut self, value: Value) -> Result<PipelineData, ShellError> {
-        self.call_eval
-            .add_positional(&self.block.signature, Cow::Borrowed(&value))?;
-        self.run_with_input(value.into_pipeline_data())
+    pub fn run_with_value(self, value: Value) -> Result<PipelineData, ShellError> {
+        self.run_with_value_and_exit_status(value).map(|p| p.body)
+    }
+
+    /// Like [`run_with_value`](Self::run_with_value), but also return the exit statuses of the
+    /// externals in the closure's last pipeline.
+    pub fn run_with_value_and_exit_status(
+        self,
+        value: Value,
+    ) -> Result<PipelineExecutionData, ShellError> {
+        self.run_with_value_with_metadata_and_exit_status(value, None)
     }
 
     /// Run the closure using the given [`Value`] as both the pipeline input with metadata and the first argument.

@@ -95,8 +95,8 @@ impl Command for MetadataSet {
             let metadata_value = record.into_value(head);
 
             let result = ClosureEvalOnce::try_new(engine_state, stack, closure, head)?
-                .run_with_value(metadata_value)?
-                .into_value(head)?;
+                .run_with_value_and_exit_status(metadata_value)?
+                .into_value_checked(head)?;
 
             let result_record = result.as_record().map_err(|err| {
                 ShellError::Generic(

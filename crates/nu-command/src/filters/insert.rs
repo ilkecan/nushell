@@ -191,8 +191,8 @@ fn insert_recursive(
                         let value = value.unwrap_or(Value::nothing(head_span));
                         let new_value =
                             ClosureEvalOnce::try_new(engine_state, stack, *val, head_span)?
-                                .run_with_value(value.clone())?
-                                .into_value(head_span)?;
+                                .run_with_value_and_exit_status(value.clone())?
+                                .into_value_checked(head_span)?;
 
                         pre_elems.push(new_value);
                         if !end_of_stream {
@@ -306,7 +306,9 @@ fn insert_value_by_closure(
     span: Span,
     cell_path: &[PathMember],
 ) -> Result<(), ShellError> {
-    let new_value = closure.run_with_value(value.clone())?.into_value(span)?;
+    let new_value = closure
+        .run_with_value_and_exit_status(value.clone())?
+        .into_value_checked(span)?;
     value.insert_data_at_cell_path(cell_path, new_value, span)
 }
 
@@ -328,7 +330,9 @@ fn insert_single_value_by_closure(
     } else {
         value.clone()
     };
-    let new_value = closure.run_with_value(arg)?.into_value(span)?;
+    let new_value = closure
+        .run_with_value_and_exit_status(arg)?
+        .into_value_checked(span)?;
     value.insert_data_at_cell_path(cell_path, new_value, span)
 }
 

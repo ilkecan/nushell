@@ -386,9 +386,11 @@ fn compare_keys<'a>(
         if keys[idx].is_none() {
             let key = match source {
                 KeySource::CellPath(cell_path) => item.follow_cell_path(&cell_path.members)?,
-                KeySource::Closure(closure) => {
-                    Cow::Owned(closure.run_with_value(item.clone())?.into_value(span)?)
-                }
+                KeySource::Closure(closure) => Cow::Owned(
+                    closure
+                        .run_with_value_and_exit_status(item.clone())?
+                        .into_value_checked(span)?,
+                ),
             };
             keys[idx] = Some(key);
         }

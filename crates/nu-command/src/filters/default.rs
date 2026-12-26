@@ -285,8 +285,8 @@ impl DefaultValue {
             DefaultValue::Uncalculated(closure) => {
                 let value = closure
                     .item
-                    .run_with_input(PipelineData::empty())?
-                    .into_value(closure.span)?;
+                    .run_with_input_and_exit_status(PipelineData::empty())?
+                    .into_value_checked(closure.span)?;
                 *self = DefaultValue::Calculated(value.clone());
                 Ok(value)
             }

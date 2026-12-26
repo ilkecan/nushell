@@ -182,8 +182,8 @@ fn apply(
         match transform {
             Transform::Closure(closure) => {
                 *value = closure
-                    .run_with_value(std::mem::take(value))?
-                    .into_value(head)?;
+                    .run_with_value_and_exit_status(std::mem::take(value))?
+                    .into_value_checked(head)?;
             }
             Transform::Record(transforms) => {
                 let value_span = value.span();

@@ -51,8 +51,8 @@ impl Command for MatrixMap {
         for &val in matrix.array.iter() {
             let element = Value::float(val, head);
             let result = ClosureEvalOnce::try_new(engine_state, stack, closure.clone(), head)?
-                .run_with_value(element)?
-                .into_value(head)?;
+                .run_with_value_and_exit_status(element)?
+                .into_value_checked(head)?;
             vals.push(value_to_f64(&result, head).map_err(|_| {
                 ShellError::Generic(nu_protocol::shell_error::generic::GenericError::new(
                     "Invalid result",

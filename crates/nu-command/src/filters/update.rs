@@ -333,8 +333,8 @@ fn update_value_by_closure_recursive(
     let Some((member, path)) = cell_path.split_first() else {
         let new_value = closure
             .add_arg(row_value.clone())?
-            .run_with_input(value.clone().into_pipeline_data())?
-            .into_value(span)?;
+            .run_with_input_and_exit_status(value.clone().into_pipeline_data())?
+            .into_value_checked(span)?;
         *value = new_value;
         return Ok(());
     };
@@ -483,8 +483,8 @@ fn update_single_value_by_closure(
 
     let new_value = closure
         .add_arg(arg.clone())?
-        .run_with_input(value_at_path.into_owned().into_pipeline_data())?
-        .into_value(span)?;
+        .run_with_input_and_exit_status(value_at_path.into_owned().into_pipeline_data())?
+        .into_value_checked(span)?;
 
     value.update_data_at_cell_path(cell_path, new_value)
 }

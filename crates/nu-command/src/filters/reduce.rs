@@ -129,8 +129,8 @@ impl Command for Reduce {
             acc = closure
                 .add_arg(value)?
                 .add_arg(acc.clone())?
-                .run_with_input(PipelineData::value(acc, None))?
-                .into_value(head)?;
+                .run_with_input_and_exit_status(PipelineData::value(acc, None))?
+                .into_value_checked(head)?;
         }
 
         Ok(acc.with_span(head).into_pipeline_data())

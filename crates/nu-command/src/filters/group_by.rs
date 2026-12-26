@@ -534,7 +534,9 @@ fn group_closure(
     let mut closure = ClosureEval::try_new(engine_state, stack, closure, span)?;
 
     for value in values {
-        let key_val = closure.run_with_value(value.clone())?.into_value(span)?;
+        let key_val = closure
+            .run_with_value_and_exit_status(value.clone())?
+            .into_value_checked(span)?;
         let key = GroupKey::new(Cow::Owned(key_val), key_mode);
 
         groups.entry(key).or_default().push(value);

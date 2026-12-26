@@ -168,8 +168,11 @@ fn rename(
                                 .into_iter()
                                 .map(|(col, val)| {
                                     let col = Value::string(col, span);
-                                    let data = closure.run_with_value(col)?;
+                                    let (data, check_pipefail) = closure
+                                        .run_with_value_and_exit_status(col)?
+                                        .into_body_and_check();
                                     let col = data.collect_string_strict(span)?.0;
+                                    check_pipefail()?;
                                     Ok((col, val))
                                 })
                                 .collect::<Result<Record, _>>()

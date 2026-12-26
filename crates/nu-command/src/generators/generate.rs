@@ -1,6 +1,6 @@
 use nu_engine::{ClosureEval, command_prelude::*};
-use nu_protocol::engine::Closure;
 use nu_protocol::shell_error::generic::GenericError;
+use nu_protocol::{PipelineExecutionData, engine::Closure};
 
 #[derive(Clone)]
 pub struct Generate;
@@ -111,9 +111,9 @@ In this case, generation also stops when the input stream stops."
                 let iter = std::iter::from_fn(move || {
                     let state_arg = state.take()?;
 
-                    let closure_result = closure
-                        .add_arg(state_arg)
-                        .and_then(|closure| closure.run_with_input(PipelineData::empty()));
+                    let closure_result = closure.add_arg(state_arg).and_then(|closure| {
+                        closure.run_with_input_and_exit_status(PipelineData::empty())
+                    });
                     let (output, next_input) = parse_closure_result(closure_result, head);
 
                     // We use `state` to control when to stop, not `output`. By wrapping
@@ -136,7 +136,9 @@ In this case, generation also stops when the input stream stops."
                     let closure_result = closure
                         .add_arg(item)
                         .and_then(|closure| closure.add_arg(state_arg))
-                        .and_then(|closure| closure.run_with_input(PipelineData::empty()));
+                        .and_then(|closure| {
+                            closure.run_with_input_and_exit_status(PipelineData::empty())
+                        });
                     let (output, next_input) = parse_closure_result(closure_result, head);
                     state = next_input;
                     Some(output)
@@ -187,14 +189,24 @@ fn get_initial_state(
 }
 
 fn parse_closure_result(
-    closure_result: Result<PipelineData, ShellError>,
+    closure_result: Result<PipelineExecutionData, ShellError>,
     head: Span,
 ) -> (Option<Value>, Option<Value>) {
+    let closure_result = closure_result.and_then(|output| {
+        let (body, check_pipefail) = output.into_body_and_check();
+        let value = match body {
+            PipelineData::Empty => None,
+            body => Some(body.into_value(head)?),
+        };
+        check_pipefail()?;
+        Ok(value)
+    });
+
     match closure_result {
         // no data -> output nothing and stop.
-        Ok(PipelineData::Empty) => (None, None),
+        Ok(None) => (None, None),
 
-        Ok(PipelineData::Value(value, ..)) => {
+        Ok(Some(value)) => {
             let span = value.span();
             match value {
                 // {out: ..., next: ...} -> output and continue
@@ -238,21 +250,6 @@ fn parse_closure_result(
                     (Some(Value::error(error, head)), None)
                 }
             }
-        }
-
-        Ok(other) => {
-            let error = other
-                .into_value(head)
-                .map(|val| {
-                    ShellError::Generic(GenericError::new(
-                        "Invalid block return",
-                        format!("Expected record, found {}", val.get_type()),
-                        val.span(),
-                    ))
-                })
-                .unwrap_or_else(|err| err);
-
-            (Some(Value::error(error, head)), None)
         }
 
         // error -> error and stop

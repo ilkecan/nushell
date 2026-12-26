@@ -282,8 +282,8 @@ fn eval_value(closure: &mut ClosureEval, span: Span, value: Value) -> Result<Val
     let input_span = value.span();
     let input_is_error = value.is_error();
     closure
-        .run_with_value(value)
-        .and_then(|data| data.into_value(span))
+        .run_with_value_and_exit_status(value)
+        .and_then(|data| data.into_value_checked(span))
         .map_err(|err| {
             if input_is_error {
                 err
