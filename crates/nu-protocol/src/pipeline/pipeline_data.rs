@@ -1234,6 +1234,39 @@ impl PipelineExecutionData {
         self.early_return = true;
         self
     }
+
+    /// Like [`PipelineData::into_value`], but if `pipefail` is enabled and an external in the
+    /// pipeline failed, return its error instead of the collected value.
+    pub fn into_value_checked(self, span: Span) -> Result<Value, ShellError> {
+        let (body, check) = self.into_body_and_check();
+        let value = body.into_value(span)?;
+        check()?;
+        Ok(value)
+    }
+
+    /// Iterate over the output. If `pipefail` is enabled and an external in the pipeline failed,
+    /// its error is the last item. Dropping the iterator early doesn't wait for the externals.
+    pub fn into_iter_checked(self, span: Span) -> impl Iterator<Item = Value> {
+        let (body, check) = self.into_body_and_check();
+        body.into_iter().chain(
+            std::iter::once_with(move || check().err())
+                .flatten()
+                .map(move |error| Value::error(error, span)),
+        )
+    }
+
+    /// Split off the `pipefail` check, which waits for the externals to exit. Read the output
+    /// before calling it, since an external that fills a pipe nobody reads never exits.
+    fn into_body_and_check(self) -> (PipelineData, impl FnOnce() -> Result<(), ShellError>) {
+        let check = move || {
+            #[cfg(feature = "os")]
+            if nu_experimental::PIPE_FAIL.get() {
+                crate::process::check_exit_status_future(self.exit)?;
+            }
+            Ok(())
+        };
+        (self.body, check)
+    }
 }
 
 impl From<PipelineData> for PipelineExecutionData {

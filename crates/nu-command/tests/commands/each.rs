@@ -1,3 +1,4 @@
+use nu_experimental::PIPE_FAIL;
 use nu_test_support::prelude::*;
 use pretty_assertions::assert_matches;
 use rstest::rstest;
@@ -176,4 +177,68 @@ fn each_flatten_dont_collect(playground: Playground) -> Result {
         .cwd(playground.path())
         .run(streamed)
         .expect_value_eq("(0)[0](1)[1](2)[2](3)[3](4)[4](5)[5]")
+}
+
+#[rstest]
+#[case::into_external("[1] | each { fail | relay }; 'continued'")]
+#[case::into_internal("[1] | each { fail | lines }; 'continued'")]
+#[case::keep_empty("[1] | each --keep-empty { fail | relay }; 'continued'")]
+#[case::later_item("[1 2] | each {|i| if $i == 2 { fail | relay } }; 'continued'")]
+#[case::byte_stream("'a' | relay | each { fail | relay }; 'continued'")]
+#[case::inside_let("let x = [1] | each { fail | relay }; 'continued'")]
+#[case::single_value("1 | each { fail | relay }; 'continued'")]
+#[case::single_value_keep_empty("1 | each --keep-empty { fail | relay }; 'continued'")]
+#[case::flatten("[1] | each --flatten { fail | relay }; 'continued'")]
+#[case::flatten_into_internal("[1] | each --flatten { fail | lines }; 'continued'")]
+#[case::flatten_last_external("[1] | each --flatten { fail }; 'continued'")]
+#[case::flatten_byte_stream("'a' | relay | each --flatten { fail | relay }; 'continued'")]
+#[nu_test_support::test]
+#[exp(PIPE_FAIL)]
+#[deps(TESTBIN_FAIL, TESTBIN_RELAY)]
+fn checks_pipefail_in_closure(#[case] code: &str) -> Result {
+    test()
+        .run(code)
+        .expect_error_code_eq("nu::shell::non_zero_exit_code")
+}
+
+#[rstest]
+#[case::list("[1] | each { do -i { fail | relay } }; 'continued'")]
+#[case::single_value("1 | each { do -i { fail | relay } }; 'continued'")]
+#[case::flatten("[1] | each --flatten { do -i { fail | relay } }; 'continued'")]
+#[nu_test_support::test]
+#[exp(PIPE_FAIL)]
+#[deps(TESTBIN_FAIL, TESTBIN_RELAY)]
+fn ignores_pipefail_in_closure_with_do_ignore_errors(#[case] code: &str) -> Result {
+    test().run(code).expect_value_eq("continued")
+}
+
+#[rstest]
+#[case::list("try { [1] | each { fail 3 | relay } } catch {|e| $e.exit_code }")]
+#[case::flatten("try { [1] | each --flatten { fail 3 | relay } } catch {|e| $e.exit_code }")]
+#[nu_test_support::test]
+#[exp(PIPE_FAIL)]
+#[deps(TESTBIN_FAIL, TESTBIN_RELAY)]
+fn pipefail_in_closure_is_caught_by_try(#[case] code: &str) -> Result {
+    test().run(code).expect_value_eq(3)
+}
+
+#[test]
+#[exp(PIPE_FAIL)]
+#[deps(TESTBIN_FAIL, TESTBIN_RELAY)]
+fn flatten_streams_items_before_pipefail_error() -> Result {
+    test()
+        .run("[1 2] | each --flatten {|i| if $i == 1 { [a b] } else { fail | relay } } | first 2")
+        .expect_value_eq(["a", "b"])
+}
+
+// The output must be read before the exit statuses are waited on. Otherwise an external whose
+// output doesn't fit in the pipe buffer never exits.
+#[rstest]
+#[case::list("[1] | each { repeat_bytes 610a 100000 | lines } | first | length")]
+#[case::flatten("[1] | each --flatten { repeat_bytes 610a 100000 | lines } | length")]
+#[nu_test_support::test]
+#[exp(PIPE_FAIL)]
+#[deps(TESTBIN_REPEAT_BYTES)]
+fn reads_large_output_before_checking_pipefail(#[case] code: &str) -> Result {
+    test().run(code).expect_value_eq(100_000)
 }
